@@ -1,0 +1,191 @@
+{
+  "name": "My workflow 5",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "86a2eb7a-c236-4858-be71-cde600c84c66",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "897af675-da6b-4b89-a4bd-d7ef396fb2e9",
+              "name": "idea",
+              "value": "Benefits of learning AI automation",
+              "type": "string"
+            },
+            {
+              "id": "ddff3956-7e6b-412c-b843-caacbab695a3",
+              "name": "tone",
+              "value": "Professional and friendly",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "07de8a73-52f6-4418-88b3-f27b8b8844c3",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  // Check if the 'x' field exists\n  if (!item.json.x) {\n    throw new Error(\"Missing 'x' field in the output!\");\n  }\n  \n  // Check the length of the X post\n  if (item.json.x.length >= 280) {\n    throw new Error(`X post is too long! It is ${item.json.x.length} characters. Limit is under 280.`);\n  }\n}\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        -32
+      ],
+      "id": "7df1cc28-7da2-47ca-bc35-d9ca52045ae4",
+      "name": "Code in JavaScript",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"You are an expert social media manager. Write three posts based on this idea: {{ $('Edit Fields').item.json.idea }} using this tone: {{ $('Edit Fields').item.json.tone }}. Every post must be specifically about this idea, not generic motivation.\\n\\n1. LinkedIn: Professional, a few short paragraphs, focused on the idea.\\n2. X: A single post, strictly under 280 characters, aim for 240 or less.\\n3. Instagram: An engaging caption of 2 to 4 short lines about the idea, with a few emojis, then a blank line, then 5 to 8 hashtags that are specific to the idea (for example #AI, #Automation). Do not use generic hashtags like #hustle, #motivation or #success.\\n\\nReturn the output in JSON format.\"\n        }\n      ]\n    }\n  ],\n  \"generationConfig\": {\n    \"responseMimeType\": \"application/json\",\n    \"responseSchema\": {\n      \"type\": \"OBJECT\",\n      \"properties\": {\n        \"linkedin\": { \"type\": \"STRING\" },\n        \"x\": { \"type\": \"STRING\" },\n        \"instagram\": { \"type\": \"STRING\" }\n      },\n      \"required\": [\"linkedin\", \"x\", \"instagram\"]\n    }\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        256,
+        -176
+      ],
+      "id": "b6762191-6c86-44e0-a7c0-96a84414359b",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 5,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "yrzxArsB1nRzsQYD",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.candidates[0].content.parts[0].text;\nconst out = JSON.parse(raw);\n\nif (!out.instagram || !out.instagram.includes('#')) {\n  throw new Error('Instagram caption has no hashtags');\n}\n\nreturn [{ json: { linkedin: out.linkedin, x: out.x, instagram: out.instagram } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        144
+      ],
+      "id": "6ea92efe-2e2b-466b-aefd-09186424817c",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "person": "vNbVa-ht3l",
+        "text": "={{ $json.linkedin }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        160,
+        176
+      ],
+      "id": "61211865-a258-4013-91e1-0a942d20d351",
+      "name": "Create a post",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "rD9IFdpcRXXktYyC",
+          "name": "LinkedIn account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Create a post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5ace1538-57cd-4b6c-b090-be7dcf1ca7a6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f7a79012d8cb4eb2d94315101ba234736aa6b7da60ebbd68f84187d2373570b5"
+  },
+  "nodeGroups": [],
+  "id": "C4iv1ESVpDWTiSeW",
+  "tags": []
+}
