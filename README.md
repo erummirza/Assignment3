@@ -13,5 +13,8 @@
 4. Validate the generated posts.
 5. Prepare the final output, including an X posting URL.
 
+## loom video 
+https://www.loom.com/share/3d8ac6b5fd034e108fb4d9d9fc75689b
+
 
 
